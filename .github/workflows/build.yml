@@ -19,8 +19,8 @@ jobs:
           python3 overlay/patch_manifest.py
       - name: Force disable R8
         run: |
-          echo "android.enableR8=false" >> android/gradle.properties
-          echo "android.enableR8.fullMode=false" >> android/gradle.properties
+          [ -f android/app/build.gradle.kts ] && printf '\nandroid {\n  buildTypes {\n    getByName("release") {\n      isMinifyEnabled = false\n      isShrinkResources = false\n    }\n  }\n}\n' >> android/app/build.gradle.kts || true
+          [ -f android/app/build.gradle ] && printf '\nandroid {\n  buildTypes {\n    release {\n      minifyEnabled false\n      shrinkResources false\n    }\n  }\n}\n' >> android/app/build.gradle || true
           for f in android/app/build.gradle android/app/build.gradle.kts; do
             [ -f "$f" ] || continue
             if [[ "$f" == *.kts ]]; then
