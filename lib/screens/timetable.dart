@@ -151,7 +151,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _nextCard(),
       SectionTitle("Today's Classes", action: 'Add', onAction: () => showAddClass(context, day: now.weekday)),
-      if (list.isEmpty) const EmptyState(Icons.weekend_rounded, 'Aaj koi class nahi. Araam karo!'),
+      if (list.isEmpty) const EmptyState(Icons.weekend_rounded, 'No classes today. Enjoy your free time.'),
       for (final c in list) _classRow(c, nowMin: nowMin),
     ]);
   }
@@ -238,7 +238,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
         ]),
       ),
       SectionTitle(DateFormat('EEEE, d MMM').format(_sel)),
-      if (dayClasses.isEmpty && others.isEmpty) const EmptyState(Icons.event_available_rounded, 'Is din kuch plan nahi.'),
+      if (dayClasses.isEmpty && others.isEmpty) const EmptyState(Icons.event_available_rounded, 'Nothing planned for this day.'),
       for (final c in dayClasses) _classRow(c, compact: true),
       for (final e in others)
         Padding(

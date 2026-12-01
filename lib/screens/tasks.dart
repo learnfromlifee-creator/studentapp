@@ -117,7 +117,7 @@ class _TasksScreenState extends State<TasksScreen> {
             const SizedBox(height: 14),
             AddCard(icon: Icons.add_task_rounded, title: 'Add New Task', subtitle: 'Enter your task...', onTap: () => showAddTask(context)),
             const SectionTitle('My Tasks'),
-            if (list.isEmpty) const EmptyState(Icons.task_alt_rounded, 'Koi task nahi. Shabash!'),
+            if (list.isEmpty) const EmptyState(Icons.task_alt_rounded, 'No pending tasks. Great job.'),
             for (final t in list) _tile(t),
           ]),
         );

@@ -39,12 +39,25 @@ class FF {
 
 class FLogoPainter extends CustomPainter {
   final bool glow;
-  const FLogoPainter({this.glow = true});
+  final bool ring;
+  final double spin; // 0..1 : ring highlight position (animation)
+  const FLogoPainter({this.glow = true, this.ring = false, this.spin = 0});
 
-  static Path _poly(List<double> p, double s) {
-    final path = Path()..moveTo(p[0] * s, p[1] * s);
-    for (int i = 2; i < p.length; i += 2) {
-      path.lineTo(p[i] * s, p[i + 1] * s);
+  static const List<double> _top = [8.1, 57.2, 22.9, 39.8, 29, 33.8, 35.3, 30, 40.3, 28.7, 87.2, 28.7, 89.4, 28, 91.9, 25.7, 100, 14.1, 42.1, 13.9, 37, 14.6, 33.5, 15.9, 27.5, 19.6, 23.9, 23.2, 21.2, 27.2];
+  static const List<double> _body = [84.6, 36, 64.5, 35.8, 62.2, 35.3, 41.3, 35.3, 37.3, 36, 33.2, 37.8, 28, 41.8, 22.7, 47.1, 7.6, 64.5, 0.8, 80.4, 0, 83.1, 0.3, 84.6, 2.5, 86.1, 10.1, 84.6, 18.4, 81.1, 22.2, 78.3, 25.2, 74.6, 33, 58.2, 37.5, 53.4, 41.8, 51.9, 69, 51.9, 71.5, 51.4, 74.1, 49.9];
+  static const List<double> _low = [66.2, 58.7, 45.1, 58.4, 42.8, 59.2, 41.6, 60.5, 30.2, 85.4, 38.3, 81.4, 48.6, 74.6, 58.4, 66.8];
+
+  // Corner-smoothed closed path through polygon points (quadratic curves).
+  static Path _smooth(List<double> p, double s, double ox, double oy) {
+    final n = p.length ~/ 2;
+    Offset pt(int i) => Offset(ox + p[(i % n) * 2] * s, oy + p[(i % n) * 2 + 1] * s);
+    final path = Path();
+    final start = (pt(0) + pt(1)) / 2;
+    path.moveTo(start.dx, start.dy);
+    for (int i = 1; i <= n; i++) {
+      final c = pt(i);
+      final m = (pt(i) + pt(i + 1)) / 2;
+      path.quadraticBezierTo(c.dx, c.dy, m.dx, m.dy);
     }
     path.close();
     return path;
@@ -52,55 +65,86 @@ class FLogoPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.shortestSide / 100;
-    final top = _poly([34, 18, 92, 18, 84, 34, 26, 34], s);
-    final stem = _poly([26, 34, 44, 34, 26, 84, 8, 84], s);
-    final mid = _poly([37, 48, 80, 48, 73, 62, 34, 62], s);
-    final box = Offset.zero & size;
+    final S = size.shortestSide;
+    final cx = size.width / 2, cy = size.height / 2;
+    final fs = ring ? S * 0.0062 : S * 0.0098; // F scale inside the box
+    final ox = cx - 50 * fs, oy = cy - 50 * fs;
+    final top = _smooth(_top, fs, ox, oy);
+    final body = _smooth(_body, fs, ox, oy);
+    final low = _smooth(_low, fs, ox, oy);
+    final box = Rect.fromCenter(center: Offset(cx, cy), width: 100 * fs, height: 100 * fs);
+
+    if (ring) _paintRing(canvas, Offset(cx, cy), S);
+
     if (glow) {
       final g = Paint()
-        ..color = fade(FF.orange, .6)
-        ..maskFilter =
-            MaskFilter.blur(BlurStyle.normal, size.shortestSide * .07);
-      canvas.drawPath(stem, g);
-      canvas.drawPath(mid, g);
+        ..color = fade(FF.orange, .55)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, S * .05);
+      canvas.drawPath(body, g);
       canvas.drawPath(top, g);
     }
     final edge = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 3.2
+      ..strokeWidth = fs * 5.5
       ..strokeJoin = StrokeJoin.round
       ..color = Colors.black;
-    for (final p in [stem, mid, top]) {
+    for (final p in [body, top, low]) {
       canvas.drawPath(p, edge);
     }
     final orange = const LinearGradient(
             colors: [FF.orangeLight, FF.orangeDeep],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter)
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft)
         .createShader(box);
     final white = const LinearGradient(
-            colors: [Colors.white, Color(0xFFD0D0D0)],
+            colors: [Colors.white, Color(0xFFCFCFCF)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter)
         .createShader(box);
-    canvas.drawPath(stem, Paint()..shader = orange);
-    canvas.drawPath(mid, Paint()..shader = orange);
+    canvas.drawPath(body, Paint()..shader = orange);
     canvas.drawPath(top, Paint()..shader = white);
+    canvas.drawPath(low, Paint()..shader = white);
+  }
+
+  void _paintRing(Canvas canvas, Offset c, double S) {
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(-0.62);
+    final outer = Rect.fromCenter(center: Offset.zero, width: S * 0.98, height: S * 0.60);
+    final inner = Rect.fromCenter(center: Offset(S * 0.035, -S * 0.045), width: S * 0.90, height: S * 0.50);
+    final crescent = Path.combine(
+        PathOperation.difference, Path()..addOval(outer), Path()..addOval(inner));
+    if (glow) {
+      canvas.drawPath(
+          crescent,
+          Paint()
+            ..color = fade(FF.orange, .55)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, S * .04));
+    }
+    canvas.drawPath(
+        crescent,
+        Paint()
+          ..shader = SweepGradient(
+                  transform: GradientRotation(spin * 2 * math.pi),
+                  colors: const [FF.orangeDeep, FF.orangeLight, Colors.white, FF.orangeLight, FF.orangeDeep])
+              .createShader(outer));
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
+  bool shouldRepaint(covariant FLogoPainter old) =>
+      old.spin != spin || old.glow != glow || old.ring != ring;
 }
 
 class FLogo extends StatelessWidget {
   final double size;
-  const FLogo({super.key, this.size = 48});
+  final bool? ring; // null = auto (ring shown for big logos)
+  const FLogo({super.key, this.size = 48, this.ring});
   @override
   Widget build(BuildContext context) => SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(painter: const FLogoPainter()));
+      child: CustomPaint(painter: FLogoPainter(ring: ring ?? size >= 44)));
 }
 
 class GlowCard extends StatelessWidget {

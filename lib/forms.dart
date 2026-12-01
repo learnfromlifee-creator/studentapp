@@ -307,27 +307,27 @@ Future<void> showSettings(BuildContext context) {
         _dateRow(ctx, 'Semester start', ss, (d) => setS(() => ss = d)),
         _dateRow(ctx, 'Semester end', se, (d) => setS(() => se = d)),
         const SizedBox(height: 4),
-        _row(ctx, Icons.widgets_rounded, 'Home screen par widget lagao', '', () async {
+        _row(ctx, Icons.widgets_rounded, 'Add widget to home screen', '', () async {
           try {
             await HomeWidget.requestPinWidget(androidName: 'FineFixWidgetProvider');
           } catch (_) {
-            msg(ctx, 'Home screen par lamba dabao > Widgets > FineFix chuno');
+            msg(ctx, 'Long-press the home screen, open Widgets and select FineFix');
           }
         }),
-        _row(ctx, Icons.sync_rounded, 'Widget refresh karo', '', () async {
+        _row(ctx, Icons.sync_rounded, 'Refresh widget', '', () async {
           await store.refreshWidget();
-          msg(ctx, 'Widget refresh ho gaya');
+          msg(ctx, 'Widget refreshed');
         }),
-        _row(ctx, Icons.ios_share_rounded, 'Data copy karo (dost ko bhejo)', '', () async {
+        _row(ctx, Icons.ios_share_rounded, 'Export data (copy to clipboard)', '', () async {
           await Clipboard.setData(ClipboardData(text: store.exportJson()));
-          msg(ctx, 'Copy ho gaya, ab WhatsApp par paste karke bhej do');
+          msg(ctx, 'Data copied. Paste it anywhere to share or back it up.');
         }),
-        _row(ctx, Icons.download_rounded, 'Clipboard se data import karo', '', () async {
+        _row(ctx, Icons.download_rounded, 'Import data from clipboard', '', () async {
           final d = await Clipboard.getData('text/plain');
           final ok = d?.text != null && store.importJson(d!.text!);
-          msg(ctx, ok ? 'Import ho gaya' : 'Clipboard mein sahi data nahi mila');
+          msg(ctx, ok ? 'Import successful' : 'No valid data found on the clipboard');
         }),
-        _row(ctx, Icons.delete_sweep_rounded, 'Demo data saaf karo', '', () {
+        _row(ctx, Icons.delete_sweep_rounded, 'Clear demo data', '', () {
           confirmDelete(ctx, 'all data', () => store.clearAll());
         }),
       ], onSave: () {

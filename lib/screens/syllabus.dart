@@ -38,7 +38,7 @@ class _SyllabusScreenState extends State<SyllabusScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('Subject Progress', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
               const SizedBox(height: 8),
-              if (store.subjects.isEmpty) const Text('Subject add karo', style: TextStyle(color: FF.muted)),
+              if (store.subjects.isEmpty) const Text('Add a subject to get started', style: TextStyle(color: FF.muted)),
               for (final s in store.subjects)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 7),
@@ -67,7 +67,7 @@ class _SyllabusScreenState extends State<SyllabusScreen> {
         ]),
       ),
       SectionTitle('Upcoming Exams', action: 'Add', onAction: () => showAddExam(context)),
-      if (ex.isEmpty) const EmptyState(Icons.emoji_events_rounded, 'Koi exam add nahi.'),
+      if (ex.isEmpty) const EmptyState(Icons.emoji_events_rounded, 'No upcoming exams.'),
       for (final e in ex)
         Builder(builder: (context) {
           final dt = DateTime.fromMillisecondsSinceEpoch(e.whenMs);
@@ -127,7 +127,7 @@ class _SyllabusScreenState extends State<SyllabusScreen> {
       const SizedBox(height: 12),
       GradientButton(label: 'Add Topic', icon: Icons.add_rounded, onTap: () => showAddTopic(context, s)),
       SectionTitle('Topics'),
-      if (s.topics.isEmpty) const EmptyState(Icons.checklist_rounded, 'Koi topic nahi. Upar se add karo.'),
+      if (s.topics.isEmpty) const EmptyState(Icons.checklist_rounded, 'No topics yet. Add one above.'),
       for (final t in s.topics)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),

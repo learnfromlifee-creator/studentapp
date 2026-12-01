@@ -84,7 +84,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       AddCard(icon: Icons.edit_note_rounded, title: 'Add New Note', subtitle: 'Write your thoughts...', onTap: () => showAddNote(context)),
       SectionTitle("Today's Notes", action: _all ? 'Show less' : 'View All', onAction: () => setState(() => _all = !_all)),
-      if (todayList.isEmpty) const EmptyState(Icons.edit_note_rounded, 'Aaj ka koi note nahi.\nUpar se naya note likho.'),
+      if (todayList.isEmpty) const EmptyState(Icons.edit_note_rounded, 'No notes for today.\nTap above to add a new note.'),
       for (final n in todayList) _noteTile(n),
       if (_all && earlier.isNotEmpty) ...[
         const SectionTitle('Earlier'),
@@ -97,7 +97,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
     return Column(children: [
       AddCard(icon: Icons.school_rounded, title: 'Add Subject', subtitle: 'Name, color and syllabus topics', onTap: () => showAddSubject(context)),
       const SizedBox(height: 12),
-      if (store.subjects.isEmpty) const EmptyState(Icons.school_rounded, 'Abhi koi subject nahi.'),
+      if (store.subjects.isEmpty) const EmptyState(Icons.school_rounded, 'No subjects yet.'),
       for (final s in store.subjects)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -128,7 +128,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
 
   Widget _archive() {
     final list = store.notes.where((n) => n.archived).toList();
-    if (list.isEmpty) return const EmptyState(Icons.archive_rounded, 'Archive khali hai.\nNote ke 3 dots se Archive karo.');
+    if (list.isEmpty) return const EmptyState(Icons.archive_rounded, 'Archive is empty.\nUse the note menu to archive a note.');
     return Column(children: [for (final n in list) _noteTile(n)]);
   }
 
