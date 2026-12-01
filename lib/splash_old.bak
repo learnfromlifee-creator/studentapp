@@ -1,0 +1,416 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'shell.dart';
+import 'store.dart';
+import 'theme.dart';
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen>
+    with TickerProviderStateMixin {
+  late final AnimationController _loop;
+  late final AnimationController _load;
+  final List<_Spark> _sparks = List.generate(80, (i) => _Spark.random(i));
+  bool _ready = false;
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loop = AnimationController(vsync: this, duration: const Duration(seconds: 8))..repeat();
+    _load = AnimationController(vsync: this, duration: const Duration(milliseconds: 5200))..forward();
+    _load.addStatusListener((s) {
+      if (s == AnimationStatus.completed) _finish();
+    });
+    _boot();
+  }
+
+  Future<void> _boot() async {
+    try {
+      await store.load();
+    } catch (_) {}
+    _ready = true;
+    _finish();
+  }
+
+  void _finish() {
+    if (_done || !_ready || !_load.isCompleted || !mounted) return;
+    _done = true;
+    Navigator.of(context).pushReplacement(PageRouteBuilder(
+      transitionDuration: const Duration(milliseconds: 700),
+      pageBuilder: (_, __, ___) => const HomeShell(),
+      transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
+    ));
+  }
+
+  @override
+  void dispose() {
+    _loop.dispose();
+    _load.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final h = size.height;
+    final w = size.width;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: AnimatedBuilder(
+        animation: Listenable.merge([_loop, _load]),
+        builder: (context, _) {
+          final t = _loop.value;
+          final p = Curves.easeInOutSine.transform(_load.value);
+          return Stack(children: [
+            Positioned.fill(child: CustomPaint(painter: _BgPainter(t, _sparks))),
+            SafeArea(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  SizedBox(height: h * 0.01),
+                  SizedBox(height: h * 0.25, width: w, child: CustomPaint(painter: _LogoOrbitPainter(t))),
+                  _brand(h),
+                  _tagline(h),
+                  SizedBox(height: h * 0.22, width: w, child: _hero(t, h * 0.22)),
+                  _status(h),
+                  _bar(h, w, p, t),
+                  _slogan(h),
+                  _dots(t),
+                  SizedBox(height: h * 0.005),
+                ],
+              ),
+            ),
+          ]);
+        },
+      ),
+    );
+  }
+
+  Widget _brand(double h) {
+    final fs = h * 0.07;
+    final grad = Paint()
+      ..shader = const LinearGradient(colors: [FF.orangeLight, FF.orangeDeep]).createShader(Rect.fromLTWH(0, 0, 200, 80));
+    return Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text.rich(TextSpan(children: [
+        TextSpan(text: 'Fine', style: TextStyle(color: Colors.white, fontSize: fs, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, shadows: [Shadow(color: fade(Colors.white, .5), blurRadius: 12)])),
+        TextSpan(text: 'Fix', style: TextStyle(foreground: grad, fontSize: fs, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, shadows: [Shadow(color: FF.orange, blurRadius: 22)])),
+      ])),
+      Padding(padding: EdgeInsets.only(top: h * 0.008), child: Text('®', style: TextStyle(color: Colors.white70, fontSize: h * 0.02))),
+    ]);
+  }
+
+  Widget _tagline(double h) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 26, vertical: h * 0.008),
+      decoration: BoxDecoration(
+        color: Colors.black,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: fade(FF.orange, .8)),
+        boxShadow: [BoxShadow(color: fade(FF.orange, .35), blurRadius: 16)],
+      ),
+      child: Text.rich(TextSpan(children: [
+        TextSpan(text: 'Plan  ', style: TextStyle(color: Colors.white, fontStyle: FontStyle.italic, fontSize: h * 0.026, fontWeight: FontWeight.w600)),
+        TextSpan(text: '•  ', style: TextStyle(color: FF.orange, fontSize: h * 0.026)),
+        TextSpan(text: 'Study  ', style: TextStyle(color: Colors.white, fontStyle: FontStyle.italic, fontSize: h * 0.026, fontWeight: FontWeight.w600)),
+        TextSpan(text: '•  ', style: TextStyle(color: FF.orange, fontSize: h * 0.026)),
+        TextSpan(text: 'Achieve', style: TextStyle(color: Colors.white, fontStyle: FontStyle.italic, fontSize: h * 0.026, fontWeight: FontWeight.w600)),
+      ])),
+    );
+  }
+
+  Widget _hero(double t, double hh) {
+    const icons = [Icons.menu_book_rounded, Icons.calendar_month_rounded, Icons.school_rounded, Icons.check_box_rounded];
+    const xs = [-0.80, -0.27, 0.27, 0.80];
+    const ys = [-0.25, -0.70, -0.70, -0.25];
+    return Stack(children: [
+      Positioned.fill(child: CustomPaint(painter: _BookPainter(t))),
+      for (int i = 0; i < 4; i++)
+        Align(
+          alignment: Alignment(xs[i], ys[i] + math.sin(t * 2 * math.pi + i * 1.3) * 0.07),
+          child: Icon(icons[i], size: hh * 0.26, color: FF.orangeLight, shadows: [Shadow(color: FF.orange, blurRadius: 18)]),
+        ),
+    ]);
+  }
+
+  Widget _status(double h) {
+    final st = TextStyle(color: Colors.white, fontSize: h * 0.02, fontWeight: FontWeight.w600);
+    return Text.rich(TextSpan(children: [
+      TextSpan(text: 'Initializing Your ', style: st),
+      TextSpan(text: 'Academic', style: st.copyWith(color: FF.orange)),
+      TextSpan(text: ' Hub...', style: st),
+    ]));
+  }
+
+  Widget _bar(double h, double w, double p, double t) {
+    final bh = h * 0.05;
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: w * 0.09),
+      child: Container(
+        height: bh,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: Colors.black,
+          borderRadius: BorderRadius.circular(bh),
+          border: Border.all(color: fade(FF.orange, .9), width: 1.5),
+          boxShadow: [BoxShadow(color: fade(FF.orange, .4), blurRadius: 14)],
+        ),
+        child: Stack(children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: p < 0.04 ? 0.04 : p,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment(-1 + t * 4, 0), end: Alignment(1 + t * 4, 0), tileMode: TileMode.repeated, colors: const [FF.orangeDeep, FF.orangeLight, FF.orangeDeep]),
+                  borderRadius: BorderRadius.circular(bh),
+                  boxShadow: [BoxShadow(color: fade(FF.orange, .6), blurRadius: 10)],
+                ),
+              ),
+            ),
+          ),
+          Center(child: Text('${(p * 100).round()}%', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: h * 0.022))),
+        ]),
+      ),
+    );
+  }
+
+  Widget _slogan(double h) {
+    final line = Expanded(child: Container(height: 1.5, color: fade(FF.orange, .8)));
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(children: [
+        line,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Text('Smarter Study. Better Planning. Greater Success.', style: TextStyle(color: Colors.white70, fontStyle: FontStyle.italic, fontSize: h * 0.0145, letterSpacing: 1)),
+        ),
+        line,
+      ]),
+    );
+  }
+
+  Widget _dots(double t) {
+    final active = (t * 8).floor() % 4;
+    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      for (int i = 0; i < 4; i++)
+        Container(
+          width: i == active ? 14 : 9,
+          height: 9,
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: BoxDecoration(
+            color: i == active ? FF.orange : fade(FF.orange, .35),
+            borderRadius: BorderRadius.circular(6),
+            boxShadow: i == active ? [BoxShadow(color: fade(FF.orange, .8), blurRadius: 8)] : [],
+          ),
+        ),
+    ]);
+  }
+}
+
+class _Spark {
+  final double x, y, speed, size, phase;
+  _Spark(this.x, this.y, this.speed, this.size, this.phase);
+  factory _Spark.random(int i) {
+    final r = math.Random(i * 7919 + 13);
+    return _Spark(r.nextDouble(), r.nextDouble(), r.nextDouble() * 3, 0.8 + r.nextDouble() * 2.2, r.nextDouble() * 6.28);
+  }
+}
+
+class _BgPainter extends CustomPainter {
+  final double t;
+  final List<_Spark> sparks;
+  _BgPainter(this.t, this.sparks);
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final all = Offset.zero & s;
+    canvas.drawRect(
+        all,
+        Paint()
+          ..shader = RadialGradient(
+                  center: const Alignment(0, -0.5),
+                  radius: 1.1,
+                  colors: const [Color(0xFF2A1400), Colors.black])
+              .createShader(all));
+    final lp = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..color = fade(FF.orange, .55);
+    final gp = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..color = fade(FF.orange, .25)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+    for (final side in [-1, 1]) {
+      final x0 = side < 0 ? 0.0 : s.width;
+      final dir = side < 0 ? 1.0 : -1.0;
+      for (int k = 0; k < 3; k++) {
+        final y0 = s.height * (0.14 + k * .035);
+        final dx = s.width * (0.10 + k * .025);
+        final path = Path()
+          ..moveTo(x0, y0)
+          ..lineTo(x0 + dir * dx, y0 + s.width * 0.12)
+          ..lineTo(x0 + dir * dx, s.height * (0.34 + k * .02));
+        canvas.drawPath(path, gp);
+        canvas.drawPath(path, lp);
+      }
+    }
+    final arc = Rect.fromCenter(center: Offset(s.width / 2, s.height * 1.16), width: s.width * 1.7, height: s.height * 0.5);
+    canvas.drawArc(
+        arc,
+        math.pi,
+        math.pi,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5
+          ..color = fade(FF.orange, .6)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+    for (final sp in sparks) {
+      final cycles = 1 + sp.speed.floor();
+      final yy = (sp.y - t * cycles) % 1.0;
+      final xx = sp.x + 0.02 * math.sin(t * 2 * math.pi * cycles + sp.phase);
+      final a = 0.25 + 0.7 * math.sin(t * 2 * math.pi * cycles * 2 + sp.phase).abs();
+      canvas.drawCircle(Offset(xx * s.width, yy * s.height), sp.size, Paint()..color = fade(FF.orangeLight, a));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BgPainter old) => true;
+}
+
+class _LogoOrbitPainter extends CustomPainter {
+  final double t;
+  _LogoOrbitPainter(this.t);
+
+  void _orbit(Canvas canvas, Offset c, double w, double h, double angle, double stroke, double phase) {
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(angle);
+    final rect = Rect.fromCenter(center: Offset.zero, width: w, height: h);
+    canvas.drawOval(
+        rect,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke * 3
+          ..color = fade(FF.orange, .45)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, stroke * 3));
+    canvas.drawOval(
+        rect,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..shader = SweepGradient(
+                  transform: GradientRotation(phase),
+                  colors: const [FF.orangeDeep, FF.orangeLight, Colors.white, FF.orangeLight, FF.orangeDeep])
+              .createShader(rect));
+    final p = Offset(math.cos(phase) * w / 2, math.sin(phase) * h / 2);
+    canvas.drawCircle(
+        p,
+        stroke * 2.2,
+        Paint()
+          ..color = Colors.white
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+    canvas.restore();
+  }
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final cx = s.width / 2;
+    final cy = s.height / 2;
+    final pulse = 1 + 0.025 * math.sin(t * 2 * math.pi * 2);
+    final L = math.min(s.width, s.height) * .62 * pulse;
+    final halo = Rect.fromCircle(center: Offset(cx, cy), radius: L * 1.0);
+    canvas.drawCircle(Offset(cx, cy), L * 1.0, Paint()..shader = RadialGradient(colors: [fade(FF.orange, .35), Colors.transparent]).createShader(halo));
+    final a = t * 2 * math.pi;
+    _orbit(canvas, Offset(cx, cy), L * 1.25, L * 1.0, 0.6, 5, a);
+    canvas.save();
+    canvas.translate(cx - L / 2, cy - L / 2);
+    const FLogoPainter(glow: true).paint(canvas, Size(L, L));
+    canvas.restore();
+    _orbit(canvas, Offset(cx, cy), L * 2.1, L * 0.78, -0.38, 3, -a);
+  }
+
+  @override
+  bool shouldRepaint(covariant _LogoOrbitPainter old) => true;
+}
+
+class _BookPainter extends CustomPainter {
+  final double t;
+  _BookPainter(this.t);
+
+  @override
+  void paint(Canvas c, Size s) {
+    final cx = s.width / 2;
+    final by = s.height * 0.78;
+    final ray = Paint()
+      ..strokeWidth = 1.3
+      ..style = PaintingStyle.stroke;
+    for (int i = 0; i < 30; i++) {
+      final a = math.pi + math.pi * (i + 0.5) / 30;
+      final pulse = 0.5 + 0.5 * math.sin(t * 2 * math.pi * 2 + i * 0.9);
+      final len = s.height * (0.55 + 0.35 * pulse);
+      ray.color = fade(FF.orangeLight, 0.10 + 0.28 * pulse);
+      c.drawLine(Offset(cx, by - 6), Offset(cx + math.cos(a) * len * 1.7, by - 6 + math.sin(a) * len), ray);
+    }
+    final glowRect = Rect.fromCircle(center: Offset(cx, by - 4), radius: s.width * 0.36);
+    c.drawRect(glowRect, Paint()..shader = RadialGradient(colors: [fade(FF.orange, .75), Colors.transparent]).createShader(glowRect));
+    for (int k = 0; k < 2; k++) {
+      final r = Rect.fromCenter(center: Offset(cx, by + 10), width: s.width * (0.98 - k * 0.2), height: s.height * (0.30 - k * 0.06));
+      c.drawOval(
+          r,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 5
+            ..color = fade(FF.orange, .5)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+      c.drawOval(
+          r,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.8
+            ..color = FF.orangeLight);
+    }
+    final w = s.width * 0.62;
+    final h = s.height * 0.36;
+    final left = Path()
+      ..moveTo(cx, by)
+      ..quadraticBezierTo(cx - w * .28, by - h * .55, cx - w * .5, by - h * .28)
+      ..lineTo(cx - w * .5, by + h * .30)
+      ..quadraticBezierTo(cx - w * .28, by + h * .06, cx, by + h * .32)
+      ..close();
+    final right = Path()
+      ..moveTo(cx, by)
+      ..quadraticBezierTo(cx + w * .28, by - h * .55, cx + w * .5, by - h * .28)
+      ..lineTo(cx + w * .5, by + h * .30)
+      ..quadraticBezierTo(cx + w * .28, by + h * .06, cx, by + h * .32)
+      ..close();
+    final bounds = Rect.fromLTWH(cx - w / 2, by - h / 2, w, h);
+    final fill = Paint()
+      ..shader = const LinearGradient(
+              colors: [Color(0xFFFFE7B0), Color(0xFFC98424)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter)
+          .createShader(bounds);
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = const Color(0xFF3A2208);
+    c.drawPath(left, fill);
+    c.drawPath(right, fill);
+    c.drawPath(left, edge);
+    c.drawPath(right, edge);
+    final pr = s.width * (0.09 + 0.015 * math.sin(t * 2 * math.pi * 3));
+    final sr = Rect.fromCircle(center: Offset(cx, by - 4), radius: pr * 2.4);
+    c.drawCircle(Offset(cx, by - 4), pr * 2.4, Paint()..shader = RadialGradient(colors: [Colors.white, fade(FF.orangeLight, .6), Colors.transparent]).createShader(sr));
+  }
+
+  @override
+  bool shouldRepaint(covariant _BookPainter old) => true;
+}
+
